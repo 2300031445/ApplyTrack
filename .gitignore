@@ -1,8 +1,12 @@
 node_modules/
 dist/
 build/
+coverage/
 .env
 .env.*
 !.env.example
 *.log
+.npm-cache/
 README.md
+AGENTS.md
+API.md
