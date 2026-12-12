@@ -1,13 +1,107 @@
 # ApplyTrack
-### Job Application Management System
 
-**A centralized platform to organize, track and manage your job search journey.**
+**Your career journey, organized.**
 
-![Project](https://img.shields.io/badge/Project-MERN%20Stack-244B3B)
-![Status](https://img.shields.io/badge/Status-In%20Development-B18A64)
-![License](https://img.shields.io/badge/License-MIT-47745B)
+ApplyTrack is a full-stack job application manager for tracking opportunities, organizing interviews and seeing how your job search is progressing. It was built for the Frigga Cloud Labs Software Developer Intern Technical Assessment.
 
----
+[GitHub repository](https://github.com/2300031445/ApplyTrack) · [Screenshot gallery](screenshots/README.md) · [Postman collection](ApplyTrack.postman_collection.json)
+
+## Features
+
+- **Accounts and profile** — Register, sign in, keep your session across refreshes, sign out and view your profile.
+- **Application tracking** — Create, view, edit and delete applications. Record the company, role, status, source, job link, description and notes. Search by company or role, combine filters and use server-side sorting and pagination.
+- **Interview scheduling** — Schedule multiple rounds per application, edit or delete interviews, record completion and switch between upcoming and past interviews. Meeting links and preparation notes stay with each round. Interview times display in the browser's local timezone.
+- **Dashboard and analytics** — View application counts, recent applications, upcoming interviews, monthly activity, status and source breakdowns, and interview-to-offer conversion. The API calculates the statistics from each account's records.
+- **Responsive workspace** — Use the application table on desktop or application cards on mobile. Forms provide validation and feedback, and deletions require confirmation.
+
+## Technologies
+
+| Layer | Stack |
+| --- | --- |
+| Frontend | React, Vite, React Router, Axios, React Context, plain CSS, Recharts, Lucide React |
+| Backend | Node.js, Express, express-validator, bcryptjs, JSON Web Tokens, cookie-parser, CORS, Helmet and express-rate-limit |
+| Database | MongoDB Community Server or MongoDB Atlas, with Mongoose |
+| Testing | Node.js test runner, Supertest, Vitest, React Testing Library and Postman |
+
+## Architecture
+
+The React client calls the Express REST API through Axios service modules. React Router protects account pages, and the authentication context restores the session through `GET /api/auth/me`. Express routes validate requests before controllers run. Controllers scope data access to the signed-in user, and Mongoose manages application, interview, user and session records in MongoDB.
+
+| Path | Responsibility |
+| --- | --- |
+| `client/src/` | Pages, routing, reusable components, authentication context and API services |
+| `server/` | Express entry point, routes, validators, middleware, controllers and Mongoose models |
+| `server/tests/` and `client/src/App.test.jsx` | API integration and frontend workflow tests |
+| `screenshots/` | Desktop and mobile captures |
+
+### Sessions, deletion and analytics
+
+- **Sessions** — A JWT with a seven-day expiry identifies a revocable MongoDB session. Logout revokes the session and clears the HttpOnly, SameSite=Lax cookie. Production enables the Secure flag. Credentialed CORS allows one configured client origin. State-changing requests require a custom header and check the browser origin when supplied.
+- **Cascade deletion** — The API marks an application as deleting, removes its interviews and then removes the application. Retries and startup can resume cleanup. Related writes are serialized within one backend process, so this implementation assumes one backend process per database.
+- **Interview-to-offer conversion** — Divide the number of distinct applications with a recorded interview completion before their first recorded Offer by the number of distinct applications with at least one recorded interview completion, then multiply by 100. The schema records `completedAt` when an interview is marked complete and `firstOfferAt` the first time an application is saved as Offer. Each application counts once. The metric uses recorded events, excludes deleted records and displays an unavailable state when the denominator is zero.
+- **Profile and notifications** — Settings displays a read-only profile. The header notification icon is reserved for future functionality.
+
+## Windows setup and run instructions
+
+Install Git, Node.js 22.12 or newer, npm and MongoDB Community Server. Start the MongoDB Windows service from Services before running the API. For Atlas, set `MONGO_URI` in `server/.env` to your cluster connection string with the target database name.
+
+Clone the repository and configure fresh environment files in PowerShell.
+
+```powershell
+git clone https://github.com/2300031445/ApplyTrack.git
+Set-Location ApplyTrack
+Copy-Item client/.env.example client/.env
+$applyTrackSecret = node -e 'process.stdout.write(require("node:crypto").randomBytes(48).toString("hex"))'
+(Get-Content -Raw server/.env.example).Replace('replace_with_a_random_secret_at_least_32_characters', $applyTrackSecret) |
+    Set-Content -Encoding ascii server/.env
+```
+
+Skip the copy and secret generation if you already have configured environment files. The examples use the local MongoDB service, the client at `http://localhost:5173` and the API at `http://localhost:5000/api`.
+
+From the repository root, start the backend in one PowerShell terminal.
+
+```powershell
+Set-Location server
+npm.cmd ci
+npm.cmd run dev
+```
+
+From the repository root in a second terminal, start the frontend.
+
+```powershell
+Set-Location client
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173) and register an account. Use `localhost` for both browser-facing origins so the local session cookie works. Production cookie configuration requires HTTPS and a same-site client and API deployment with the configured client origin.
+
+## Testing
+
+Run `npm.cmd test` from `server/` for the Supertest suite. It creates and drops a unique `applytrack_test_...` database. Set `TEST_MONGO_URI` to use a separate MongoDB server with permission to create and drop that test database. Run `npm.cmd test` and `npm.cmd run build` from `client/` for the Vitest suite and production build.
+
+The prior local verification recorded 9 passing backend tests, 9 passing frontend tests and a successful Vite build. The Postman collection recorded 16 successful requests and 21 passing assertions in Newman. A Chrome walkthrough covered authentication, application and interview workflows, analytics, cascade deletion and responsive navigation. Atlas and hosted HTTPS verification remain pending.
+
+## Screenshots
+
+![ApplyTrack dashboard showing application metrics and charts](screenshots/dashboard.png)
+
+The [screenshot gallery](screenshots/README.md) also shows sign-in, applications, interviews, analytics and the mobile application list.
+
+## AI development experience
+
+I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) during parallel implementation to explore design choices, diagnose setup issues and review the project in five areas.
+
+1. **Architecture exploration** — Explored how to divide responsibilities between the React client, the Express routes and controllers, and the Mongoose models.
+2. **Database compatibility review** — Reviewed the local MongoDB Community Server setup and the option to configure an Atlas connection through `MONGO_URI`.
+3. **Dependency analysis** — Reviewed the client and server package choices against the assessment's MERN stack requirements.
+4. **Startup debugging** — Used Code0 to help reason through starting MongoDB, the Express API and the Vite client with matching environment settings.
+5. **Security review** — Reviewed password hashing, session cookies and logout, request validation and ownership checks on protected resources.
+
+The test and verification notes above document the checks performed on the implementation.
+
+<details>
+<summary>Original project specification and acceptance criteria</summary>
 
 ## 1. Project Overview
 
@@ -836,79 +930,7 @@ Do not claim tests have passed unless they have actually been executed.
 
 ## 12. Installation and Setup
 
-### Prerequisites
-
-- Windows 10 or newer.
-- Node.js and npm.
-- MongoDB Community Server.
-- MongoDB Compass.
-- Visual Studio Code.
-- Git.
-
-### Step 1: Clone the Repository
-
-```bash
-git clone <repository-url>
-cd ApplyTrack
-```
-
-### Step 2: Backend Installation
-
-```bash
-cd server
-npm install
-```
-
-Create a `.env` file in the server directory.
-
-```ini
-PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/applytrack
-JWT_SECRET=replace_with_a_strong_secret
-CLIENT_URL=http://localhost:5173
-NODE_ENV=development
-```
-
-Start the backend:
-
-```bash
-npm run dev
-```
-
-### Step 3: Frontend Installation
-
-Open another terminal:
-
-```bash
-cd client
-npm install
-```
-
-Create a `.env` file inside the client directory:
-
-```ini
-VITE_API_URL=http://localhost:5000/api
-```
-
-Start the frontend:
-
-```bash
-npm run dev
-```
-
-### Step 4: Open the Application
-
-```text
-http://localhost:5173
-```
-
-Backend:
-
-```text
-http://localhost:5000
-```
-
-The backend should connect to MongoDB before accepting application requests.
+Follow the Windows setup and run instructions above. The backend connects to MongoDB before accepting application requests.
 
 ---
 
@@ -1080,69 +1102,4 @@ The final result must be a functional, maintainable MERN application rather than
 
 ---
 
-## 19. Local Windows quick start
-
-Install Node.js and make sure the local MongoDB service is running. This implementation was exercised with Node.js 24.13.1 and MongoDB 9.0.8.
-
-From PowerShell, if the local environment files do not exist yet:
-
-```powershell
-Set-Location C:\ApplyTracker
-Copy-Item client/.env.example client/.env
-$applyTrackSecret = node -e 'process.stdout.write(require("node:crypto").randomBytes(48).toString("hex"))'
-(Get-Content -Raw server/.env.example).Replace('replace_with_a_random_secret_at_least_32_characters', $applyTrackSecret) | Set-Content -Encoding ascii server/.env
-```
-
-If MongoDB is stopped, start it from the Windows Services app or run `Start-Service MongoDB` in an elevated PowerShell. The sample connection targets the standalone MongoDB Community Server service. To use Atlas, set `MONGO_URI` to your Atlas connection string with its target database name.
-
-Start the backend in one PowerShell tab:
-
-```powershell
-Set-Location C:\ApplyTracker\server
-npm.cmd ci
-npm.cmd run dev
-```
-
-Start the frontend in another:
-
-```powershell
-Set-Location C:\ApplyTracker\client
-npm.cmd ci
-npm.cmd run dev
-```
-
-Open `http://localhost:5173`. Use the `localhost` hostname for the frontend and API URLs. For a production build, run `npm.cmd run build` from `client`. Production cookie mode requires HTTPS and a same-site client and API deployment with the proper configured client origin.
-
-## 20. Architecture and behavior
-
-React Router switches between public and protected pages. The authentication Context calls `/auth/me` on startup, Axios carries the session cookie, and the pages call dedicated API service modules. Express routes validate request fields and send them to controllers. Controllers scope reads and writes to the signed-in user. Mongoose defines data constraints and relationships in the local MongoDB service. Recharts renders data calculated by the dashboard controllers.
-
-- **Sessions** use a signed JWT with a session ID and a seven-day expiry. MongoDB stores a revocable session record with the same expiry. Logout revokes that record and clears its cookie. Production enables the Secure flag in addition to HttpOnly and SameSite=Lax. Credentialed CORS uses one configured client origin. A required custom header and an exact browser origin check protect state-changing routes from CSRF.
-- **Cascade deletion** marks an application as deleting before clearing owned interviews and removing the parent. The API excludes deleting records from normal reads and serializes related writes in the single local Express process. A repeated DELETE can resume cleanup, and startup resumes interrupted deletions. This implementation assumes one backend process per database.
-- **Conversion** equals 100 times the number of distinct applications with a completed interview recorded before their first recorded Offer, divided by the number of distinct applications with at least one recorded completed interview. Each application counts once. There is no percentage when the denominator is zero. Marking an interview complete records the current time. A first Offer timestamp is captured on creation in Offer status or the first update to Offer and is kept on future status changes. The measurement reflects events as recorded in ApplyTrack and excludes deleted records.
-- **Dates** store an application date as a calendar date and interviews as timestamps. The browser displays interview times locally.
-- **Profile and notifications** provide read-only authenticated profile information and the specified header notification placeholder.
-
-See [API documentation](API.md) for all routes and a Postman walkthrough. See [screenshots](screenshots/) for desktop and mobile captures.
-
-## 21. Verification commands
-
-```powershell
-Set-Location C:\ApplyTracker\server
-npm.cmd test
-
-Set-Location C:\ApplyTracker\client
-npm.cmd test
-npm.cmd run build
-```
-
-The Supertest suite runs against MongoDB and generates a unique `applytrack_test_...` database per run. Cleanup only targets that generated database. Optionally set `TEST_MONGO_URI` to a separate MongoDB server with permission to create and drop the generated database. The Vitest suite uses React Testing Library with API-service doubles. The live browser walkthrough exercises the frontend and API together.
-
-### Verified locally
-
-- Backend Node and Supertest suite completed with 9 passing tests against isolated MongoDB databases.
-- Frontend Vitest and React Testing Library suite completed with 9 passing tests.
-- The Vite production build completed successfully.
-- The Postman collection completed with 16 successful requests and 21 passing assertions through Newman against an isolated MongoDB database.
-- A live Chrome walkthrough verified registration, login, refresh persistence, application creation and editing, search, status changes, interview scheduling and completion, analytics, deletion with cascade, and desktop, tablet, and mobile navigation.
-- Atlas configuration and a hosted HTTPS deployment were outside the local verification run.
+</details>
