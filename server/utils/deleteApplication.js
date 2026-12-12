@@ -14,5 +14,7 @@ export function deleteApplicationAndInterviews(userId, id) {
 
 export async function resumeApplicationDeletions() {
   const interrupted = Application.find({ deleting: true }).select('userId').lean().cursor();
-  for await (const item of interrupted) await deleteApplicationAndInterviews(item.userId, item._id);
+  for await (const item of interrupted) {
+    await deleteApplicationAndInterviews(item.userId, item._id);
+  }
 }

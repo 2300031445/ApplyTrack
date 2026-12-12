@@ -15,7 +15,7 @@ const schema = new mongoose.Schema({
   notes: { type: String, maxlength: 12000 },
   firstOfferAt: Date,
   deleting: { type: Boolean, default: false, select: false }
-}, { timestamps: true, autoCreate: false, autoIndex: false });
+}, { timestamps: true });
 
 schema.index({ userId: 1, applicationDate: -1, _id: -1 });
 export default mongoose.model('Application', schema);

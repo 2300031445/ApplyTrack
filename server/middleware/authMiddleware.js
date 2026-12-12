@@ -31,6 +31,7 @@ export async function authenticate(req, res, next) {
 export function csrfProtection(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('Origin');
+  // A cross-origin web page cannot send this header without an approved CORS preflight.
   if ((origin && origin !== req.app.locals.clientOrigin) || req.get('X-ApplyTrack-Request') !== '1') {
     throw new HttpError(403, 'Request origin could not be verified');
   }

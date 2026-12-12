@@ -10,7 +10,7 @@ const schema = new mongoose.Schema({
   completedAt: Date,
   meetingLink: { type: String, maxlength: 2048 },
   notes: { type: String, maxlength: 12000 }
-}, { timestamps: true, autoCreate: false, autoIndex: false });
+}, { timestamps: true });
 
 schema.index({ userId: 1, scheduledAt: 1 });
 schema.index({ userId: 1, applicationId: 1 });

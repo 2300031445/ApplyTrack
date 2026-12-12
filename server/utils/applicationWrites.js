@@ -1,3 +1,4 @@
+// Serialize writes for one application in the local Express process.
 const pending = new Map();
 
 export async function withApplicationWrite(id, operation) {
